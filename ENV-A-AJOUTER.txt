@@ -1,0 +1,21 @@
+# À ajouter / modifier dans le fichier .env de ton projet Laravel
+
+APP_NAME="Pointage"
+APP_URL=https://pointage.mon-domaine.com
+APP_LOCALE=fr
+APP_TIMEZONE=Africa/Porto-Novo
+
+# Le cache DOIT être partagé entre requêtes (jamais "array"). Redis recommandé.
+CACHE_STORE=database
+SESSION_DRIVER=database
+SESSION_LIFETIME=43200
+
+# WebAuthn : domaine SANS port ni schéma (doit correspondre à APP_URL)
+WEBAUTHN_ID=pointage.mon-domaine.com
+
+# Valeurs par défaut du bureau (modifiables ensuite dans le dashboard)
+OFFICE_LATITUDE=6.3703
+OFFICE_LONGITUDE=2.3912
+OFFICE_RADIUS_M=50
+OFFICE_MAX_ACCURACY_M=100
+ATTENDANCE_LATE_TIME=08:15
