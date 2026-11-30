@@ -5,12 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laragear\WebAuthn\Contracts\WebAuthnAuthenticatable;
-use Laragear\WebAuthn\WebAuthnAuthentication;
 
-class User extends Authenticatable implements WebAuthnAuthenticatable
+class User extends Authenticatable
 {
-    use Notifiable, WebAuthnAuthentication;
+    use Notifiable;
 
     protected $fillable = ['name', 'email', 'password', 'role', 'matricule', 'pin_code'];
 
@@ -35,7 +33,7 @@ class User extends Authenticatable implements WebAuthnAuthenticatable
         return match ($this->role) {
             'admin' => route('dashboard'),
             'borne' => route('borne.index'),
-            default => route('pointage'),
+            default => route('pointage.confirmation'),
         };
     }
 }

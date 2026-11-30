@@ -3,7 +3,13 @@
 
 @section('content')
 @php
-    $methods = ['qr_biometrie' => 'QR + GPS + empreinte', 'pin_borne' => 'PIN (borne)'];
+    $methods = [
+        'qr'           => 'QR code',
+        'pin_borne'    => 'PIN (borne)',
+        // Anciennes valeurs conservées pour l'historique
+        'qr_biometrie' => 'QR code',
+        'qr_pin'       => 'QR code',
+    ];
 @endphp
 <div class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
 
@@ -66,7 +72,6 @@
                     <th class="px-4 py-3">Statut</th>
                     <th class="px-4 py-3">Arrivée</th>
                     <th class="px-4 py-3">Départ</th>
-                    <th class="px-4 py-3">Distance GPS</th>
                     <th class="px-4 py-3">Méthode</th>
                 </tr>
             </thead>
@@ -80,107 +85,55 @@
                             @if (! $a)
                                 <span class="rounded-full bg-red-100 text-red-700 px-2.5 py-1 text-xs font-semibold">Absent</span>
                             @elseif ($a->status === 'late')
-                                <span class="rounded-full bg-green-100 text-green-700 px-2.5 py-1 text-xs font-semibold">Present (En retard)</span>
+                                <span class="rounded-full bg-amber-100 text-amber-700 px-2.5 py-1 text-xs font-semibold">En retard</span>
                             @else
-                                <span class="rounded-full bg-green-100 text-green-700 px-2.5 py-1 text-xs font-semibold">Present (À l'heure)</span>
+                                <span class="rounded-full bg-green-100 text-green-700 px-2.5 py-1 text-xs font-semibold">À l'heure</span>
                             @endif
                         </td>
                         <td class="px-4 py-3 tabular-nums">{{ $a?->check_in_at?->format('H:i') ?? '—' }}</td>
                         <td class="px-4 py-3 tabular-nums">{{ $a?->check_out_at?->format('H:i') ?? '—' }}</td>
                         <td class="px-4 py-3">
-                            @if ($a && $a->check_in_distance !== null)
-                                {{ round($a->check_in_distance) }} m
-                                @if ($a->check_out_distance !== null) <span class="text-slate-400">/ {{ round($a->check_out_distance) }} m</span> @endif
-                            @else — @endif
-                        </td>
-                        <td class="px-4 py-3">
                             @if ($a)
                                 {{ $methods[$a->check_in_method] ?? $a->check_in_method }}
-                                @if ($a->check_out_method && $a->check_out_method !== $a->check_in_method)
+                                @if ($a->check_out_method && ($methods[$a->check_out_method] ?? $a->check_out_method) !== ($methods[$a->check_in_method] ?? $a->check_in_method))
                                     <span class="text-slate-400">/ {{ $methods[$a->check_out_method] ?? $a->check_out_method }}</span>
                                 @endif
                             @else — @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Aucun employé.</td></tr>
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Aucun employé.</td></tr>
                 @endforelse
             </tbody>
         </table>
     </section>
 
-    {{-- Paramètres --}}
+    {{-- Paramètre : heure limite d'arrivée --}}
     <section class="bg-white rounded-xl p-5 shadow-sm">
         <h2 class="text-lg font-bold mb-4">Paramètres de pointage</h2>
-        <form method="POST" action="{{ route('dashboard.settings') }}" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <form method="POST" action="{{ route('dashboard.settings') }}" class="flex flex-wrap items-end gap-4">
             @csrf @method('PUT')
-            <div>
-                <label class="block text-xs font-medium mb-1" for="s-lat">Latitude du bureau</label>
-                <input id="s-lat" name="office_latitude" type="number" step="any" required
-                       value="{{ old('office_latitude', $setting->office_latitude) }}"
-                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            </div>
-            <div>
-                <label class="block text-xs font-medium mb-1" for="s-lng">Longitude du bureau</label>
-                <input id="s-lng" name="office_longitude" type="number" step="any" required
-                       value="{{ old('office_longitude', $setting->office_longitude) }}"
-                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            </div>
-            <div>
-                <label class="block text-xs font-medium mb-1" for="s-radius">Rayon autorisé (m)</label>
-                <input id="s-radius" name="radius_m" type="number" min="10" max="5000" required
-                       value="{{ old('radius_m', $setting->radius_m) }}"
-                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            </div>
-            <div>
-                <label class="block text-xs font-medium mb-1" for="s-acc">Précision GPS max (m)</label>
-                <input id="s-acc" name="max_accuracy_m" type="number" min="10" max="500" required
-                       value="{{ old('max_accuracy_m', $setting->max_accuracy_m) }}"
-                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            </div>
             <div>
                 <label class="block text-xs font-medium mb-1" for="s-late">Heure limite d'arrivée</label>
                 <input id="s-late" name="late_time" type="time" required
                        value="{{ old('late_time', substr($setting->late_time, 0, 5)) }}"
-                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                       class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
-            <div class="flex items-end gap-3">
-                <button type="button" id="btn-here" class="rounded-lg border border-slate-300 px-4 py-2 text-sm">Utiliser ma position</button>
-                <button class="rounded-lg bg-blue-600 text-white text-sm font-semibold px-4 py-2">Enregistrer</button>
-            </div>
+            <button class="rounded-lg bg-blue-600 text-white text-sm font-semibold px-4 py-2">Enregistrer</button>
         </form>
-        <p id="here-msg" class="text-xs text-slate-500 mt-2"></p>
     </section>
 </div>
 @endsection
 
 @push('scripts')
+@if ($isToday)
 <script>
-(function () {
-  'use strict';
-
-  // Bouton "Utiliser ma position" : pré-remplit latitude/longitude avec le GPS de l'appareil
-  document.getElementById('btn-here').addEventListener('click', async function () {
-    const msg = document.getElementById('here-msg');
-    msg.textContent = 'Localisation en cours…';
-    try {
-      const pos = await H.getPosition();
-      document.getElementById('s-lat').value = pos.coords.latitude.toFixed(7);
-      document.getElementById('s-lng').value = pos.coords.longitude.toFixed(7);
-      msg.textContent = 'Position récupérée (précision ≈ ' + Math.round(pos.coords.accuracy) + ' m). Pensez à enregistrer.';
-    } catch (e) {
-      msg.textContent = e.message;
-    }
-  });
-
-  // Temps réel : rafraîchissement automatique toutes les 30 s pour la journée en cours
-  @if ($isToday)
-  setInterval(function () {
-    const active = document.activeElement;
-    const typing = active && ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName);
-    if (!typing) window.location.reload();
-  }, 30000);
-  @endif
-})();
+// Temps réel : rafraîchissement automatique toutes les 30 s pour la journée en cours
+setInterval(function () {
+  const active = document.activeElement;
+  const typing = active && ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName);
+  if (!typing) window.location.reload();
+}, 30000);
 </script>
+@endif
 @endpush

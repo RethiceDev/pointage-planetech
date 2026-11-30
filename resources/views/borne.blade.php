@@ -35,7 +35,7 @@
     </div>
 
     <p class="mt-4 text-blue-100 text-center max-w-md">
-        Scannez ce QR code avec votre téléphone, puis suivez les étapes (localisation, empreinte digitale).
+        Scannez ce QR code avec votre téléphone (connecté à votre compte) : votre présence est enregistrée immédiatement.
     </p>
 
     <p id="offline" class="hidden mt-3 text-red-300 text-sm">Connexion au serveur perdue… nouvelle tentative.</p>
@@ -47,7 +47,7 @@
     <div id="modal" class="hidden fixed inset-0 bg-black/70 items-center justify-center p-4 z-50">
         <form id="pin-form" class="bg-white text-slate-800 rounded-2xl p-6 w-full max-w-sm space-y-4" autocomplete="off">
             <h2 class="text-lg font-bold">Pointage de secours</h2>
-            <p class="text-sm text-slate-500">Téléphone déchargé ou sans capteur d'empreinte ? Saisissez votre matricule et votre code PIN.</p>
+            <p class="text-sm text-slate-500">Téléphone déchargé ou indisponible ? Saisissez votre matricule et votre code PIN.</p>
             <div>
                 <label class="block text-sm font-medium mb-1" for="matricule">Matricule</label>
                 <input id="matricule" type="text" required maxlength="30"

@@ -1,0 +1,16 @@
+# Fichiers à SUPPRIMER du dépôt (git rm) :
+
+app/Http/Controllers/WebAuthnController.php
+app/Support/Geo.php
+app/Support/PointageState.php          # (le dossier app/Support devient vide : supprime-le)
+resources/views/pointage.blade.php     # ancien écran multi-étapes
+resources/views/profile-biometric.blade.php
+config/webauthn.php                    # seulement s'il a été publié
+
+# NE PAS supprimer (déjà appliquées en production, laisse l'historique Laravel intact) :
+database/migrations/*_create_webauthn_credentials_table.php
+# La table webauthn_credentials reste en base, inoffensive. Suppression optionnelle plus tard,
+# par une migration dédiée, une fois le nouveau flux validé en production.
+
+# Dépendance à retirer :
+composer remove laragear/webauthn

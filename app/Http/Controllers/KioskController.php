@@ -95,17 +95,19 @@ class KioskController extends Controller
         RateLimiter::clear($key);
 
         try {
-            $result = $service->record($user, 'pin_borne', null);
+            $result = $service->record($user, 'pin_borne');
         } catch (AttendanceException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        Cache::put('kiosk:last_scan', [
-            'id'   => (string) Str::uuid(),
-            'name' => $user->name,
-            'type' => $result['type'],
-            'time' => $result['time'],
-        ], 20);
+        if ($result['type'] !== 'duplicate') {
+            Cache::put('kiosk:last_scan', [
+                'id'   => (string) Str::uuid(),
+                'name' => $user->name,
+                'type' => $result['type'],
+                'time' => $result['time'],
+            ], 20);
+        }
 
         return response()->json(['ok' => true, 'message' => $user->name.' : '.$result['message']]);
     }

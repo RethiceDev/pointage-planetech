@@ -6,36 +6,37 @@ use App\Models\AttendanceSetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
+/**
+ * Seeder IDEMPOTENT et sûr en production :
+ * - le rôle et le nom sont (re)forcés à chaque exécution (updateOrCreate) ;
+ * - mot de passe, matricule et PIN ne sont définis qu'à la CRÉATION du compte,
+ *   donc un mot de passe déjà changé n'est jamais écrasé.
+ * Ne lance jamais migrate:fresh / migrate:refresh en production.
+ */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Paramètres GPS par défaut (depuis .env / config/attendance.php)
         AttendanceSetting::current();
 
-        User::updateOrCreate(['email' => 'admin@entreprise.test'], [
-            'name' => 'Administrateur RH', 'password' => 'Admin#2026',
-            'role' => 'admin', 'matricule' => 'ADM001', 'pin_code' => '9999',
-        ]);
+        $accounts = [
+            ['admin@entreprise.test',  'Administrateur RH', 'admin',    'Admin#2026',   'ADM001', '9999'],
+            ['borne@entreprise.test',  'Borne Accueil',     'borne',    'Borne#2026',   null,     null],
+            ['jean@entreprise.test',   'Jean Dupont',       'employee', 'Employe#2026', 'EMP001', '1234'],
+            ['marie@entreprise.test',  'Marie Koffi',       'employee', 'Employe#2026', 'EMP002', '5678'],
+            ['stecie@entreprise.test', 'Stecie',            'employee', 'Employe#2026', 'EMP003', '2468'],
+        ];
 
-        User::updateOrCreate(['email' => 'borne@entreprise.test'], [
-            'name' => 'Borne Accueil', 'password' => 'Borne#2026',
-            'role' => 'borne',
-        ]);
+        foreach ($accounts as [$email, $name, $role, $password, $matricule, $pin]) {
+            $user = User::updateOrCreate(['email' => $email], ['name' => $name, 'role' => $role]);
 
-        User::updateOrCreate(['email' => 'jean@entreprise.test'], [
-            'name' => 'Jean Dupont', 'password' => 'Employe#2026',
-            'role' => 'employee', 'matricule' => 'EMP001', 'pin_code' => '1234',
-        ]);
-
-        User::updateOrCreate(['email' => 'marie@entreprise.test'], [
-            'name' => 'Marie Koffi', 'password' => 'Employe#2026',
-            'role' => 'employee', 'matricule' => 'EMP002', 'pin_code' => '5678',
-        ]);
-
-        User::updateOrCreate(['email' => 'stecie@entreprise.test'], [
-            'name' => 'stecie', 'password' => 'Employe#2026',
-            'role' => 'employee', 'matricule' => 'EMP003', 'pin_code' => '1234',
-        ]);
+            if ($user->wasRecentlyCreated) {
+                $user->forceFill([
+                    'password'  => $password,   // hashé automatiquement (cast "hashed")
+                    'matricule' => $matricule,
+                    'pin_code'  => $pin,        // hashé automatiquement (cast "hashed")
+                ])->save();
+            }
+        }
     }
 }

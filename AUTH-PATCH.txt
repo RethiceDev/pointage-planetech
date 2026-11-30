@@ -1,9 +1,8 @@
-# Dans config/auth.php, remplace le provider "users" par :
+# config/auth.php : REVENIR au provider Eloquent standard (le driver "eloquent-webauthn" disparaît avec le package)
 
 'providers' => [
     'users' => [
-        'driver' => 'eloquent-webauthn',
+        'driver' => 'eloquent',
         'model' => env('AUTH_MODEL', App\Models\User::class),
-        'password_fallback' => true,
     ],
 ],

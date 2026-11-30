@@ -4,17 +4,12 @@ use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KioskController;
-use App\Http\Controllers\WebAuthnController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 });
-
-Route::post('/pointage/confirm-pin', [AttendanceController::class, 'confirmPin'])->name('pointage.confirm-pin');
-
-Route::post('/mon-empreinte/pin', [WebAuthnController::class, 'updatePin'])->name('biometric.pin.update');
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -28,22 +23,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/secours', [KioskController::class, 'secours'])->name('secours');
     });
 
-    // ---------- EMPLOYÉ (smartphone) : auth ----------
+    // ---------- EMPLOYÉ (smartphone) : auth + rôle employee ou admin ----------
     Route::middleware('role:employee,admin')->group(function () {
-        Route::get('/pointage', [AttendanceController::class, 'show'])->name('pointage');
-
-        Route::middleware('throttle:30,1')->group(function () {
-            Route::post('/pointage/token', [AttendanceController::class, 'verifyToken'])->name('pointage.token');
-            Route::post('/pointage/gps', [AttendanceController::class, 'verifyGps'])->name('pointage.gps');
-            Route::post('/pointage/webauthn/options', [WebAuthnController::class, 'assertionOptions'])->name('pointage.webauthn.options');
-            Route::post('/pointage/confirm', [AttendanceController::class, 'confirm'])->name('pointage.confirm');
-        });
-
-        // Enrôlement de l'empreinte
-        Route::get('/profil/biometrie', [WebAuthnController::class, 'profile'])->name('biometric.profile');
-        Route::post('/profil/biometrie/options', [WebAuthnController::class, 'registerOptions'])->name('biometric.options');
-        Route::post('/profil/biometrie', [WebAuthnController::class, 'register'])->name('biometric.register');
-        Route::delete('/profil/biometrie/{id}', [WebAuthnController::class, 'destroy'])->name('biometric.destroy');
+        // Le QR code pointe ici : consomme le jeton, enregistre, redirige vers la confirmation
+        Route::get('/pointage', [AttendanceController::class, 'scan'])->middleware('throttle:30,1')->name('pointage');
+        Route::get('/pointage/confirmation', [AttendanceController::class, 'confirmation'])->name('pointage.confirmation');
     });
 
     // ---------- DASHBOARD RH : admin ----------

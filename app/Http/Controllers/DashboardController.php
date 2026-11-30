@@ -49,17 +49,11 @@ class DashboardController extends Controller
     public function updateSettings(Request $request)
     {
         $data = $request->validate([
-            'office_latitude'  => 'required|numeric|between:-90,90',
-            'office_longitude' => 'required|numeric|between:-180,180',
-            'radius_m'         => 'required|integer|min:10|max:5000',
-            'max_accuracy_m'   => 'required|integer|min:10|max:500',
-            'late_time'        => 'required|date_format:H:i',
+            'late_time' => 'required|date_format:H:i',
         ]);
 
-        $data['late_time'] .= ':00';
+        AttendanceSetting::current()->update(['late_time' => $data['late_time'].':00']);
 
-        AttendanceSetting::current()->update($data);
-
-        return back()->with('status', 'Paramètres enregistrés.');
+        return back()->with('status', "Heure limite d'arrivée enregistrée.");
     }
 }

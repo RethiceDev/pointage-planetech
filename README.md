@@ -1,77 +1,52 @@
-# Application de pointage Laravel : QR dynamique + GPS + empreinte WebAuthn
+# Mise à jour pointage-planetech : QR dynamique direct (sans GPS ni biométrie)
 
-Laravel 11/12 · Blade · JavaScript natif · MySQL
+Ce dossier est une MISE À JOUR : copie ces fichiers par-dessus ton projet (mêmes chemins),
+puis supprime les fichiers listés dans SUPPRIMER.txt.
 
-## Contenu du dossier
+## Ordre de déploiement (tout dans le même commit pour que GitHub Actions déploie un état cohérent)
 
-Ce dossier contient uniquement les fichiers à ajouter à un projet Laravel neuf (même arborescence).
+1. Copier les fichiers de ce dossier dans le dépôt.
+2. `git rm` des fichiers de SUPPRIMER.txt.
+3. `composer remove laragear/webauthn` (met à jour composer.json et composer.lock : commite les deux).
+4. config/auth.php : appliquer AUTH-PATCH.txt (provider "eloquent").
+5. Nettoyer le .env du VPS selon ENV-A-AJOUTER.txt.
+6. Commit + push : la pipeline déploie.
 
-- `app/` : modèles, contrôleurs, middleware, service, classes de support
-- `bootstrap/app.php` : alias du middleware `role` + proxys de confiance (remplace le fichier d'origine)
-- `config/attendance.php` : paramètres par défaut du pointage
-- `database/migrations/` : users (role, matricule, pin_code), attendances, attendance_settings
-- `database/seeders/DatabaseSeeder.php` : admin, borne, 2 employés, paramètres GPS
-- `public/js/app-helpers.js` : CSRF, fetch, GPS, WebAuthn (base64url)
-- `resources/views/` : layout, login, borne, pointage, profile-biometric, dashboard
-- `routes/web.php`
-- `ENV-A-AJOUTER.txt`, `AUTH-PATCH.txt`, `install.sh`
-
-## Installation rapide
+## Commandes sur le VPS (si ta pipeline ne les fait pas déjà)
 
 ```bash
-composer create-project laravel/laravel presence-app
-./install.sh ./presence-app      # installe les packages et copie les fichiers
+cd /var/www/pointage-planetech
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force          # additif : rend office_latitude/office_longitude facultatives
+php artisan db:seed --class=DatabaseSeeder --force   # optionnel, idempotent (voir ci-dessous)
+php artisan optimize:clear
+php artisan config:cache && php artisan route:cache && php artisan view:cache
+sudo systemctl reload php8.3-fpm     # adapte la version PHP
 ```
 
-Puis :
+Ne JAMAIS lancer `migrate:fresh`, `migrate:refresh` ou `db:wipe` en production.
 
-1. Reporter `ENV-A-AJOUTER.txt` dans `.env` (et configurer la base MySQL).
-2. Appliquer `AUTH-PATCH.txt` dans `config/auth.php`.
-3. `php artisan migrate --seed`
-4. Servir en **HTTPS** (obligatoire pour GPS + WebAuthn).
+## Ce que change la migration
 
-### Installation manuelle (sans install.sh)
+`2026_11_28_000001_simplify_attendance_settings_for_qr_only.php` : seules `office_latitude` et
+`office_longitude` deviennent NULLABLE (sinon la création de la ligne de paramètres échouerait sans GPS).
+Aucune colonne ni donnée n'est supprimée : l'historique `check_in_distance` / `check_out_distance`
+et la table `webauthn_credentials` restent en base, inutilisés.
 
-```bash
-composer require laragear/webauthn simplesoftwareio/simple-qrcode
-php artisan vendor:publish --provider="Laragear\WebAuthn\WebAuthnServiceProvider" --tag="migrations"
-# copier les dossiers de ce zip dans le projet, puis :
-php artisan migrate --seed
-```
+## Seeder
 
-## HTTPS
+`updateOrCreate` sur l'email : nom et rôle sont toujours remis à jour ; mot de passe, matricule et PIN
+ne sont écrits qu'à la création du compte. Les mots de passe déjà changés en production ne sont donc
+jamais écrasés. Le compte stecie@entreprise.test est créé avec matricule EMP003, PIN 2468 et mot de passe
+Employe#2026 SEULEMENT s'il n'existe pas encore : adapte ces valeurs à ton projet.
 
-- Local : Laragon (SSL auto), ou tunnel `cloudflared tunnel --url http://localhost:8000` / `ngrok http 8000`.
-  Mets alors `APP_URL` et `WEBAUTHN_ID` sur le domaine du tunnel (sans port).
-- Production : Nginx + `certbot --nginx -d pointage.mon-domaine.com`.
-- Dans `AppServiceProvider::boot()` :
-  `if (app()->environment('production')) { \Illuminate\Support\Facades\URL::forceScheme('https'); }`
+## Règle des 6 heures
 
-## Comptes de démonstration (seeder)
+Je ne connais pas ta règle exacte : j'ai implémenté `ATTENDANCE_CHECKOUT_MIN_MINUTES` (défaut 360).
+Avant ce délai, un second scan est un doublon (rien n'est modifié, l'employé voit "Présent" avec l'arrivée
+existante). Après ce délai, il enregistre le départ. Pour tester le départ en local : mets 2 dans le .env.
 
-| Rôle | Email | Mot de passe | Matricule / PIN |
-|---|---|---|---|
-| Admin RH | admin@entreprise.test | Admin#2026 | ADM001 / 9999 |
-| Borne | borne@entreprise.test | Borne#2026 | — |
-| Employé | jean@entreprise.test | Employe#2026 | EMP001 / 1234 |
-| Employé | marie@entreprise.test | Employe#2026 | EMP002 / 5678 |
+## Flux
 
-Change ces mots de passe avant toute mise en production.
-
-## Parcours de test
-
-1. PC : connexion borne → `/borne` affiche le QR (renouvelé toutes les 20 s).
-2. Téléphone (HTTPS) : connexion employé → `/profil/biometrie` → enrôler l'empreinte.
-3. Scanner le QR : token → GPS → empreinte → confirmation (arrivée).
-4. Rescanner plus de 5 min après : départ. Un 3e scan est refusé.
-5. Borne → « Pointage de secours » avec matricule + PIN.
-6. Admin → `/dashboard` : statistiques, filtres, paramètres GPS (bouton « Utiliser ma position »).
-
-## Points à vérifier (code non exécuté lors de la génération)
-
-- API `laragear/webauthn` : `secureRegistration()`, `secureLogin()`, `toVerify($user)`, `save([...])`, `login()`.
-  Vérifie leur disponibilité dans la doc de ta version ; sinon règle `user_verification` dans `config/webauthn.php`.
-- `Cache::pull` n'est parfaitement atomique que sur Redis.
-- Le GPS navigateur peut être falsifié par une application de fausse position (limité par QR + passkey + empreinte).
-- Les passkeys sont liées à `WEBAUTHN_ID` : changer de domaine impose de ré-enrôler les employés.
-- Tailwind est chargé par CDN (démo) : compile-le avec Vite en production.
+Borne /borne (QR SVG, 20 s, usage unique) -> employé connecté scanne -> GET /pointage?token=...
+-> Cache::pull + enregistrement -> redirection /pointage/confirmation ("Présent", nom, matricule, heures).

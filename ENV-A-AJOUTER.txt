@@ -1,21 +1,15 @@
-# À ajouter / modifier dans le fichier .env de ton projet Laravel
+# .env (VPS)
 
-APP_NAME="Pointage"
-APP_URL=https://pointage.mon-domaine.com
-APP_LOCALE=fr
+# À SUPPRIMER (plus utilisés) :
+#   WEBAUTHN_ID, WEBAUTHN_NAME, OFFICE_LATITUDE, OFFICE_LONGITUDE, OFFICE_RADIUS_M,
+#   OFFICE_MAX_ACCURACY_M, ATTENDANCE_PIN_FALLBACK
+
+# À GARDER / AJOUTER :
+APP_URL=https://pointage.ton-domaine.com
 APP_TIMEZONE=Africa/Porto-Novo
-
-# Le cache DOIT être partagé entre requêtes (jamais "array"). Redis recommandé.
-CACHE_STORE=database
+APP_LOCALE=fr
+CACHE_STORE=database          # ou redis (recommandé) ; jamais "array"
 SESSION_DRIVER=database
-SESSION_LIFETIME=43200
-
-# WebAuthn : domaine SANS port ni schéma (doit correspondre à APP_URL)
-WEBAUTHN_ID=pointage.mon-domaine.com
-
-# Valeurs par défaut du bureau (modifiables ensuite dans le dashboard)
-OFFICE_LATITUDE=6.3703
-OFFICE_LONGITUDE=2.3912
-OFFICE_RADIUS_M=50
-OFFICE_MAX_ACCURACY_M=100
+SESSION_LIFETIME=43200        # 30 jours : l'employé reste connecté sur son téléphone
 ATTENDANCE_LATE_TIME=08:15
+ATTENDANCE_CHECKOUT_MIN_MINUTES=360   # règle des 6 h avant qu'un 2e scan compte comme départ
