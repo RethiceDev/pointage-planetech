@@ -9,7 +9,7 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
-        if (Auth::guard('admin')->check()) {
+        if ($this->isAdminGuardAuthenticated()) {
             return redirect('/presence');
         }
 
@@ -41,7 +41,7 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        if (Auth::guard('admin')->check()) {
+        if ($this->isAdminGuardAuthenticated()) {
             Auth::guard('admin')->logout();
         }
 
@@ -51,6 +51,17 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/login');
+    }
+
+    private function isAdminGuardAuthenticated(): bool
+    {
+        $guards = config('auth.guards', []);
+
+        if (! array_key_exists('admin', $guards)) {
+            return false;
+        }
+
+        return Auth::guard('admin')->check();
     }
 
     private function homeUrlFor($user): string
@@ -64,9 +75,9 @@ class AuthController extends Controller
         }
 
         return match ($user->role ?? null) {
-            'admin'  => '/presence',
-            'borne'  => '/borne',
-            default  => '/pointage',
+            'admin' => '/presence',
+            'borne' => '/borne',
+            default => '/pointage',
         };
     }
 }
