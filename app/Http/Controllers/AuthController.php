@@ -9,32 +9,64 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
+        if (Auth::guard('admin')->check()) {
+            return redirect('/presence');
+        }
+
+        if (Auth::check()) {
+            return redirect($this->homeUrlFor(Auth::user()));
+        }
+
         return view('login');
     }
 
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email'    => 'required|email',
-            'password' => 'required|string',
+            'email'    => ['required', 'email'],
+            'password' => ['required', 'string'],
         ]);
 
         if (! Auth::attempt($credentials, remember: true)) {
-            return back()->withErrors(['email' => 'Identifiants incorrects.'])->onlyInput('email');
+            return back()
+                ->withErrors(['email' => 'Identifiants incorrects.'])
+                ->onlyInput('email');
         }
 
         $request->session()->regenerate();
 
-        // "intended" conserve l'URL /pointage?token=... si l'employé a scanné avant de se connecter
-        return redirect()->intended(Auth::user()->homeUrl());
+        // Conserve /pointage?token=... si l'employé a scanné avant connexion
+        return redirect()->intended($this->homeUrlFor(Auth::user()));
     }
 
     public function logout(Request $request)
     {
+        if (Auth::guard('admin')->check()) {
+            Auth::guard('admin')->logout();
+        }
+
         Auth::logout();
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect('/login');
+    }
+
+    private function homeUrlFor($user): string
+    {
+        if (! $user) {
+            return '/login';
+        }
+
+        if (method_exists($user, 'homeUrl')) {
+            return $user->homeUrl();
+        }
+
+        return match ($user->role ?? null) {
+            'admin'  => '/presence',
+            'borne'  => '/borne',
+            default  => '/pointage',
+        };
     }
 }
