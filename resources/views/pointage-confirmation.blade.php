@@ -20,17 +20,30 @@
         {{-- Présent : basé sur l'enregistrement réel du jour en base --}}
         @if ($attendance)
             @php
-                $fullName = trim(($user->name ?? '') . ' ' . ($user->prenoms ?? ''));
+                $person    = $user ?? ($attendance->user ?? ($attendance->employee ?? null));
+                $nom       = trim((string) ($person->name ?? ''));
+                $prenoms   = trim((string) ($person->prenoms ?? ''));
+                $fullName  = trim($nom . ' ' . $prenoms);
+                $poste     = trim((string) ($person->poste ?? ''));
+                $matricule = trim((string) ($person->matricule ?? ''));
             @endphp
+
             <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-center space-y-1.5">
                 <div class="mx-auto w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center text-4xl mb-2">✔</div>
                 <p class="text-3xl font-extrabold text-emerald-700">Présent</p>
-                <p class="text-lg font-bold text-slate-900">{{ $fullName }}</p>
-                @if (! empty($user->poste))
-                    <p class="text-sm font-medium text-emerald-800">{{ $user->poste }}</p>
+
+                @if ($fullName !== '')
+                    <p class="text-lg font-bold text-slate-900">{{ $fullName }}</p>
                 @endif
-                @if (! empty($user->matricule))
-                    <p class="text-xs text-slate-500 font-mono pt-0.5">Matricule : {{ $user->matricule }}</p>
+
+                @if ($poste !== '')
+                    <p class="text-sm font-semibold text-emerald-800">{{ $poste }}</p>
+                @else
+                    <p class="text-xs italic text-slate-400">Poste non renseigné</p>
+                @endif
+
+                @if ($matricule !== '')
+                    <p class="text-xs text-slate-500 font-mono pt-0.5">Matricule : {{ $matricule }}</p>
                 @endif
             </div>
 
