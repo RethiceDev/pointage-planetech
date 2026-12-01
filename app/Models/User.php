@@ -10,7 +10,16 @@ class User extends Authenticatable
 {
     use Notifiable;
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'matricule', 'pin_code'];
+    protected $fillable = [
+        'name',
+        'prenoms',
+        'poste',
+        'email',
+        'password',
+        'role',
+        'matricule',
+        'pin_code',
+    ];
 
     protected $hidden = ['password', 'remember_token', 'pin_code'];
 
