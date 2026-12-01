@@ -2,21 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
     public function showLogin()
     {
-        if (session()->has('employee_id')) {
-            return redirect('/pointage');
-        }
-
         if (Auth::check()) {
-            return redirect(($user = Auth::user())->role === 'borne' ? '/borne' : '/pointage');
+            return redirect($this->homeUrlFor(Auth::user()));
         }
 
         return view('login');
@@ -29,54 +23,43 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        // 1. Connexion d'un employé depuis la table `employees`
-        $employee = Employee::where('email', $credentials['email'])->first();
+        $email = strtolower(trim($credentials['email']));
 
-        if ($employee) {
-            $validPassword = $employee->password
-                ? Hash::check($credentials['password'], $employee->password)
-                : $credentials['password'] === 'Employe#2026';
-
-            if (! $validPassword) {
-                return back()
-                    ->withErrors(['email' => 'Identifiants incorrects.'])
-                    ->onlyInput('email');
-            }
-
-            if (! $employee->password) {
-                $employee->update(['password' => $credentials['password']]);
-            }
-
-            $request->session()->regenerate();
-            session(['employee_id' => $employee->id]);
-
-            return redirect()->intended('/pointage');
+        if (! Auth::attempt(['email' => $email, 'password' => $credentials['password']], remember: true)) {
+            return back()
+                ->withErrors(['email' => 'Identifiants incorrects.'])
+                ->onlyInput('email');
         }
 
-        // 2. Connexion du compte de la borne (si utilisé dans `users`)
-        if (Auth::attempt($credentials, remember: true)) {
-            $request->session()->regenerate();
-            $target = Auth::user()->role === 'borne' ? '/borne' : '/pointage';
+        $request->session()->regenerate();
 
-            return redirect()->intended($target);
-        }
-
-        return back()
-            ->withErrors(['email' => 'Identifiants incorrects.'])
-            ->onlyInput('email');
+        // Conserve /pointage?token=... si l'employé a scanné avant de se connecter
+        return redirect()->intended($this->homeUrlFor(Auth::user()));
     }
 
     public function logout(Request $request)
     {
-        session()->forget('employee_id');
-
-        if (Auth::check()) {
-            Auth::logout();
-        }
+        Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect('/login');
+    }
+
+    private function homeUrlFor($user): string
+    {
+        if (! $user) {
+            return '/login';
+        }
+
+        if (method_exists($user, 'homeUrl')) {
+            return $user->homeUrl();
+        }
+
+        return match ($user->role ?? null) {
+            'borne' => '/borne',
+            default => '/pointage',
+        };
     }
 }
