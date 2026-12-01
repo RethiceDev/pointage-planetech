@@ -30,7 +30,7 @@
 
             <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-center space-y-1.5">
                 <div class="mx-auto w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center text-4xl mb-2">✔</div>
-                <p class="text-3xl font-extrabold text-emerald-700">Présent</p>
+                <p class="text-3xl font-extrabold text-emerald-700">Présent(e)</p>
 
                 @if ($fullName !== '')
                     <p class="text-lg font-bold text-slate-900">{{ $fullName }}</p>
