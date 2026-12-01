@@ -19,12 +19,18 @@
 
         {{-- Présent : basé sur l'enregistrement réel du jour en base --}}
         @if ($attendance)
-            <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-center space-y-2">
-                <div class="mx-auto w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center text-4xl">✔</div>
+            @php
+                $fullName = trim(($user->name ?? '') . ' ' . ($user->prenoms ?? ''));
+            @endphp
+            <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-center space-y-1.5">
+                <div class="mx-auto w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center text-4xl mb-2">✔</div>
                 <p class="text-3xl font-extrabold text-emerald-700">Présent</p>
-                <p class="text-lg font-semibold text-slate-800">{{ $user->name }}</p>
-                @if ($user->matricule)
-                    <p class="text-sm text-slate-500">Matricule : {{ $user->matricule }}</p>
+                <p class="text-lg font-bold text-slate-900">{{ $fullName }}</p>
+                @if (! empty($user->poste))
+                    <p class="text-sm font-medium text-emerald-800">{{ $user->poste }}</p>
+                @endif
+                @if (! empty($user->matricule))
+                    <p class="text-xs text-slate-500 font-mono pt-0.5">Matricule : {{ $user->matricule }}</p>
                 @endif
             </div>
 
