@@ -70,7 +70,7 @@
                 @if ($result)
                     {{ $result['message'] }}
                 @endif
-                Votre présence du {{ $attendance->date->translatedFormat('d F Y') }} est enregistrée en base de données.
+                Votre présence du {{ $attendance->date->translatedFormat('d F Y') }} est enregistrée avec succes.
             </p>
 
         @elseif (! $error)
