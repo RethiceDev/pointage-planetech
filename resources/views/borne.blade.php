@@ -48,7 +48,7 @@
     <p id="offline" class="hidden mt-3 text-red-300 text-sm">Connexion au serveur perdue… nouvelle tentative.</p>
 
     {{-- Confirmation du dernier pointage --}}
-    <div id="toast" class="hidden fixed bottom-8 left-1/2 -translate-x-1/2 rounded-2xl bg-emerald-500 text-white px-6 py-4 text-xl font-semibold shadow-2xl"></div>
+    <div id="toast" class="hidden fixed bottom-8 left-1/2 -translate-x-1/2 rounded-2xl bg-emerald-500 text-white px-6 py-4 text-xl font-semibold shadow-2xl text-center"></div>
 
     {{-- Modal pointage de secours --}}
     <div id="modal" class="hidden fixed inset-0 bg-black/70 items-center justify-center p-4 z-50">
@@ -127,7 +127,7 @@
       offlineEl.classList.add('hidden');
     } catch (e) {
       offlineEl.classList.remove('hidden');
-      expiresAt = Date.now() + 3000; // nouvelle tentative dans 3 s
+      expiresAt = Date.now() + 3000;
       totalMs = 3000;
     } finally {
       refreshing = false;
@@ -144,11 +144,19 @@
   setInterval(tick, 200);
 
   /* ---------- Sondage : token consommé ? dernier pointage ? ---------- */
-  function showToast(text) {
-    toast.textContent = text;
+  function showToast(html) {
+    toast.innerHTML = html;
     toast.classList.remove('hidden');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toast.classList.add('hidden'); }, 6000);
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   async function poll() {
@@ -165,9 +173,14 @@
       if (data.last && data.last.id !== lastScanId) {
         lastScanId = data.last.id;
         const label = data.last.type === 'check_in' ? 'Arrivée' : 'Départ';
-        showToast('✔ ' + data.last.name + ' — ' + label + ' à ' + data.last.time);
+        const nameHtml = '<div>✔ ' + escapeHtml(data.last.name) + '</div>';
+        const posteHtml = data.last.poste
+          ? '<div class="text-sm font-normal text-emerald-100 mt-0.5">' + escapeHtml(data.last.poste) + '</div>'
+          : '';
+        const timeHtml = '<div class="text-sm font-medium mt-1">' + label + ' à ' + escapeHtml(data.last.time) + '</div>';
+        showToast(nameHtml + posteHtml + timeHtml);
       }
-      if (data.used) refreshQr(); // un employé vient de scanner : on génère aussitôt un nouveau code
+      if (data.used) refreshQr();
     } catch (e) { /* silencieux : le prochain cycle réessaiera */ }
   }
   setInterval(poll, 2000);
