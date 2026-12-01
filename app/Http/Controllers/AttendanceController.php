@@ -45,10 +45,12 @@ class AttendanceController extends Controller
         // Les doublons ne changent rien : on n'affiche pas de "nouveau pointage" sur la borne
         if ($result['type'] !== 'duplicate') {
             Cache::put('kiosk:last_scan', [
-                'id'   => (string) Str::uuid(),
-                'name' => $user->name,
-                'type' => $result['type'],
-                'time' => $result['time'],
+                'id'      => (string) Str::uuid(),
+                'name'    => $user->name,
+                'prenoms' => $user->prenoms,
+                'poste'   => $user->poste,
+                'type'    => $result['type'],
+                'time'    => $result['time'],
             ], 20);
         }
 
