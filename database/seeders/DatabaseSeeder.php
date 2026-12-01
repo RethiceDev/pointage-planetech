@@ -20,11 +20,7 @@ class DatabaseSeeder extends Seeder
         AttendanceSetting::current();
 
         $accounts = [
-            ['admin@entreprise.test',  'Administrateur RH', 'admin',    'Admin#2026',   'ADM001', '9999'],
-            ['borne@entreprise.test',  'Borne Accueil',     'borne',    'Borne#2026',   null,     null],
-            ['jean@entreprise.test',   'Jean Dupont',       'employee', 'Employe#2026', 'EMP001', '1234'],
-            ['marie@entreprise.test',  'Marie Koffi',       'employee', 'Employe#2026', 'EMP002', '5678'],
-            ['stecie@entreprise.test', 'Stecie',            'employee', 'Employe#2026', 'EMP003', '2468'],
+            ['borne@entreprise.test',  'Borne Accueil',     'borne',    '123456789',   null,     null],
         ];
 
         foreach ($accounts as [$email, $name, $role, $password, $matricule, $pin]) {
