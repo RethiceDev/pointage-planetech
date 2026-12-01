@@ -173,11 +173,16 @@
       if (data.last && data.last.id !== lastScanId) {
         lastScanId = data.last.id;
         const label = data.last.type === 'check_in' ? 'Arrivée' : 'Départ';
-        const nameHtml = '<div>✔ ' + escapeHtml(data.last.name) + '</div>';
-        const posteHtml = data.last.poste
-          ? '<div class="text-sm font-normal text-emerald-100 mt-0.5">' + escapeHtml(data.last.poste) + '</div>'
-          : '';
+
+        const nom = String(data.last.name ?? '').trim();
+        const prenoms = String(data.last.prenoms ?? '').trim();
+        const nomComplet = [nom, prenoms].filter(Boolean).join(' ');
+        const poste = String(data.last.poste ?? '').trim() || 'Poste non renseigné';
+
+        const nameHtml = '<div>✔ ' + escapeHtml(nomComplet) + '</div>';
+        const posteHtml = '<div class="text-sm font-normal text-emerald-100 mt-0.5">' + escapeHtml(poste) + '</div>';
         const timeHtml = '<div class="text-sm font-medium mt-1">' + label + ' à ' + escapeHtml(data.last.time) + '</div>';
+
         showToast(nameHtml + posteHtml + timeHtml);
       }
       if (data.used) refreshQr();
