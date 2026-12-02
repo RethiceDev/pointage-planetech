@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Borne de pointage')
-@section('body-class', 'bg-gradient-to-br from-slate-900 to-blue-950 text-white')
+@section('body-class', 'bg-gradient-to-br from-emerald-950 to-green-950 text-white')
 
 @section('content')
 <header class="absolute top-4 left-4 z-10">
@@ -25,7 +25,7 @@
 
     <div class="text-center mb-6">
         <p id="clock" class="text-6xl font-bold tabular-nums">--:--</p>
-        <p id="date" class="text-lg text-blue-200 mt-1"></p>
+        <p id="date" class="text-lg text-emerald-200 mt-1"></p>
     </div>
 
     <div class="bg-white rounded-3xl p-5 shadow-2xl w-[min(80vw,420px)]">
@@ -36,12 +36,12 @@
         <div class="h-2 rounded-full bg-white/15 overflow-hidden">
             <div id="bar" class="h-full bg-emerald-400 transition-[width] duration-200 ease-linear" style="width:100%"></div>
         </div>
-        <p class="text-center text-blue-200 mt-2 text-sm">
+        <p class="text-center text-emerald-200 mt-2 text-sm">
             Nouveau code dans <span id="seconds" class="font-bold text-white tabular-nums">20</span> s
         </p>
     </div>
 
-    <p class="mt-4 text-blue-100 text-center max-w-md">
+    <p class="mt-4 text-emerald-100 text-center max-w-md">
         Scannez ce QR code avec votre téléphone (connecté à votre compte) : votre présence est enregistrée immédiatement.
     </p>
 
@@ -68,7 +68,7 @@
             <p id="pin-msg" class="hidden text-sm rounded p-2"></p>
             <div class="flex gap-3">
                 <button type="button" id="pin-cancel" class="flex-1 rounded-lg border border-slate-300 py-2">Annuler</button>
-                <button type="submit" id="pin-submit" class="flex-1 rounded-lg bg-blue-600 text-white font-semibold py-2">Valider</button>
+                <button type="submit" id="pin-submit" class="flex-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2">Valider</button>
             </div>
         </form>
     </div>

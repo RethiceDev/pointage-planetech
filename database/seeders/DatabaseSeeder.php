@@ -2,37 +2,36 @@
 
 namespace Database\Seeders;
 
-use App\Models\AttendanceSetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
-/**
- * Seeder IDEMPOTENT et sûr en production :
- * - le rôle et le nom sont (re)forcés à chaque exécution (updateOrCreate) ;
- * - mot de passe, matricule et PIN ne sont définis qu'à la CRÉATION du compte,
- *   donc un mot de passe déjà changé n'est jamais écrasé.
- * Ne lance jamais migrate:fresh / migrate:refresh en production.
- */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        AttendanceSetting::current();
-
-        $accounts = [
-            ['borne@entreprise.test',  'Borne Accueil',     'borne',    '123456789',   null,     null],
+        $users = [
+            // [email, name, prenoms, poste, role, password, matricule, pin_code]
+            ['admin@entreprise.test', 'Administrateur RH', null, 'Administrateur RH', 'admin', '123456789', 'ADM001', '1234'],
+            ['borne@entreprise.test', 'Borne Accueil', null, 'Borne de pointage', 'borne', '123456789', null, null],
         ];
 
-        foreach ($accounts as [$email, $name, $role, $password, $matricule, $pin]) {
-            $user = User::updateOrCreate(['email' => $email], ['name' => $name, 'role' => $role]);
+        foreach ($users as [$email, $name, $prenoms, $poste, $role, $password, $matricule, $pin]) {
+            $user = User::firstOrNew(['email' => $email]);
+            $user->name = $name;
+            $user->prenoms = $prenoms;
+            $user->poste = $poste;
+            $user->role = $role;
+            $user->matricule = $matricule;
 
-            if ($user->wasRecentlyCreated) {
-                $user->forceFill([
-                    'password'  => $password,   // hashé automatiquement (cast "hashed")
-                    'matricule' => $matricule,
-                    'pin_code'  => $pin,        // hashé automatiquement (cast "hashed")
-                ])->save();
+            if (! $user->exists) {
+                $user->password = Hash::make($password);
             }
+            if ($pin && ! $user->pin_code) {
+                $user->pin_code = Hash::make($pin);
+            }
+
+            $user->save();
         }
     }
 }
