@@ -60,9 +60,9 @@
 
             <div class="text-center">
                 @if ($attendance->status === 'late')
-                    <span class="rounded-full bg-amber-100 text-amber-700 px-3 py-1 text-sm font-semibold">En retard</span>
+                    <span class="rounded-full bg-amber-100 text-amber-700 px-3 py-1 text-sm font-semibold">Présent(En retard)</span>
                 @else
-                    <span class="rounded-full bg-green-100 text-green-700 px-3 py-1 text-sm font-semibold">À l'heure</span>
+                    <span class="rounded-full bg-green-100 text-green-700 px-3 py-1 text-sm font-semibold">Present(À l'heure)</span>
                 @endif
             </div>
 
