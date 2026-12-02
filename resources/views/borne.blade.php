@@ -17,10 +17,7 @@
                 class="rounded-lg bg-white/10 hover:bg-white/20 px-4 py-2 text-sm font-medium">
             Pointage de secours (PIN)
         </button>
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button class="rounded-lg bg-white/10 hover:bg-white/20 px-4 py-2 text-sm">Déconnexion</button>
-        </form>
+        
     </div>
 
     <div class="text-center mb-6">
