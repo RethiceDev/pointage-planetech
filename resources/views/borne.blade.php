@@ -11,14 +11,7 @@
 
     <p class="font-bold text-2xl">Enregistrez votre présence en scannant le code QR</p>
 
-    <div class="absolute top-4 right-4 flex gap-3">
 
-        <button id="btn-secours" type="button"
-                class="rounded-lg bg-white/10 hover:bg-white/20 px-4 py-2 text-sm font-medium">
-            Pointage de secours (PIN)
-        </button>
-        
-    </div>
 
     <div class="text-center mb-6">
         <p id="clock" class="text-6xl font-bold tabular-nums">--:--</p>
