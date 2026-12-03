@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\DB;
 class AttendanceService
 {
     /**
-     * Enregistre une arrivée, un départ, ou détecte un doublon, pour la journée en cours.
+     * Enregistre l'arrivée au 1er scan de la journée, le départ au 2e scan, ou détecte un doublon au-delà.
      *
-     * type = check_in  : première arrivée du jour enregistrée
-     * type = check_out : départ enregistré (délai minimal écoulé)
-     * type = duplicate : scan redondant, rien n'est modifié (arrivée déjà enregistrée / journée complète)
+     * type = check_in  : 1er scan de la journée -> arrivée enregistrée
+     * type = check_out : 2e scan de la journée -> départ enregistré
+     * type = duplicate : scan supplémentaire alors que l'arrivée et le départ sont déjà enregistrés
      *
      * @return array{type:string,status:?string,time:string,message:string}
      * @throws AttendanceException
@@ -50,7 +50,7 @@ class AttendanceService
             ->lockForUpdate()
             ->first();
 
-        // 1) Pas encore d'arrivée aujourd'hui -> CHECK-IN
+        // 1) 1er scan de la journée : pas encore d'arrivée -> CHECK-IN
         if (! $attendance) {
             $status = $now->format('H:i') > substr((string) $setting->late_time, 0, 5) ? 'late' : 'on_time';
 
@@ -71,19 +71,12 @@ class AttendanceService
             ];
         }
 
-        // 2) Journée déjà complète -> doublon
+        // 2) Départ déjà enregistré aujourd'hui -> doublon (3e scan ou plus)
         if ($attendance->check_out_at) {
             return $this->duplicate($attendance);
         }
 
-        // 3) Délai minimal avant de considérer un second scan comme un départ
-        $minutes = abs($attendance->check_in_at->diffInMinutes($now));
-
-        if ($minutes < (int) config('attendance.checkout_min_minutes')) {
-            return $this->duplicate($attendance);
-        }
-
-        // 4) CHECK-OUT
+        // 3) 2e scan de la journée : arrivée déjà enregistrée, départ pas encore défini -> CHECK-OUT
         $attendance->update([
             'check_out_at'     => $now,
             'check_out_method' => $method,
@@ -97,7 +90,7 @@ class AttendanceService
         ];
     }
 
-    /** Scan redondant : on ne modifie rien et on renvoie l'état existant. */
+    /** Scan redondant : arrivée et départ déjà enregistrés pour la journée. */
     private function duplicate(Attendance $attendance): array
     {
         $message = $attendance->check_out_at
