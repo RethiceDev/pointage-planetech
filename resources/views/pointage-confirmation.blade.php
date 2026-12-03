@@ -26,6 +26,9 @@
                 $fullName  = trim($nom . ' ' . $prenoms);
                 $poste     = trim((string) ($person->poste ?? ''));
                 $matricule = trim((string) ($person->matricule ?? ''));
+                $dateLabel = $attendance->date
+                    ? \Illuminate\Support\Carbon::parse($attendance->date)->locale('fr')->translatedFormat('d F Y')
+                    : now()->locale('fr')->translatedFormat('d F Y');
             @endphp
 
             <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-center space-y-1.5">
@@ -49,28 +52,30 @@
 
             <dl class="grid grid-cols-2 gap-3 text-sm">
                 <div class="rounded-lg bg-slate-50 p-3">
-                    <dt class="text-slate-500">Heure d'arrivée</dt>
-                    <dd class="text-xl font-bold tabular-nums">{{ $attendance->check_in_at?->format('H:i') ?? '—' }}</dd>
+                    <dt class="text-slate-500">Heure d'arrivée (1er scan)</dt>
+                    <dd class="text-xl font-bold tabular-nums text-slate-900">
+                        {{ $attendance->check_in_at?->format('H:i') ?? '—' }}
+                    </dd>
                 </div>
                 <div class="rounded-lg bg-slate-50 p-3">
-                    <dt class="text-slate-500">Heure de départ</dt>
-                    <dd class="text-xl font-bold tabular-nums">{{ $attendance->check_out_at?->format('H:i') ?? '—' }}</dd>
+                    <dt class="text-slate-500">Heure de départ (2e scan)</dt>
+                    <dd class="text-xl font-bold tabular-nums text-slate-900">
+                        {{ $attendance->check_out_at?->format('H:i') ?? '—' }}
+                    </dd>
                 </div>
             </dl>
 
             <div class="text-center">
-                @if ($attendance->status === 'late')
-                    <span class="rounded-full bg-amber-100 text-amber-700 px-3 py-1 text-sm font-semibold">Présent(En retard)</span>
-                @else
-                    <span class="rounded-full bg-green-100 text-green-700 px-3 py-1 text-sm font-semibold">Present(À l'heure)</span>
-                @endif
+                <span class="inline-flex items-center rounded-full bg-green-100 text-green-700 px-3.5 py-1 text-sm font-semibold">
+                    Présent(e)
+                </span>
             </div>
 
-            <p class="rounded-lg bg-blue-50 text-blue-800 text-sm p-3 text-center">
-                @if ($result)
-                    {{ $result['message'] }}
+            <p class="rounded-lg bg-blue-50 text-blue-800 text-sm p-3 text-center space-y-1">
+                @if (! empty($result['message']))
+                    <span class="block font-semibold">{{ $result['message'] }}</span>
                 @endif
-                Votre présence du {{ $attendance->date->translatedFormat('d F Y') }} est enregistrée avec succes.
+                <span class="block">Votre présence du {{ $dateLabel }} est enregistrée avec succès.</span>
             </p>
 
         @elseif (! $error)
@@ -85,7 +90,10 @@
         @endif
 
         <div class="flex justify-end text-xs text-slate-500 pt-2 border-t">
-            <form method="POST" action="{{ route('logout') }}">@csrf<button class="underline">Déconnexion</button></form>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="underline hover:text-slate-700">Déconnexion</button>
+            </form>
         </div>
     </div>
 </main>
