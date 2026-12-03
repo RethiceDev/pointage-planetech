@@ -11,12 +11,16 @@ use Illuminate\Support\Facades\DB;
 
 class AttendanceService
 {
+    /** Délai minimal (en minutes) entre l'arrivée et l'enregistrement du départ. */
+    public const DEFAULT_CHECKOUT_MIN_MINUTES = 60;
+
     /**
-     * Enregistre l'arrivée au 1er scan de la journée, le départ au 2e scan, ou détecte un doublon au-delà.
+     * Enregistre l'arrivée au 1er scan de la journée, le départ après le délai minimal,
+     * ou bloque un double scan trop rapide / redondant.
      *
      * type = check_in  : 1er scan de la journée -> arrivée enregistrée
-     * type = check_out : 2e scan de la journée -> départ enregistré
-     * type = duplicate : scan supplémentaire alors que l'arrivée et le départ sont déjà enregistrés
+     * type = check_out : départ enregistré après le délai minimal
+     * type = duplicate : scan trop proche de l'arrivée ou journée déjà complète
      *
      * @return array{type:string,status:?string,time:string,message:string}
      * @throws AttendanceException
@@ -27,10 +31,8 @@ class AttendanceService
         $today = $now->toDateString();
 
         try {
-            // 3 tentatives : couvre un éventuel deadlock MySQL lors de deux scans simultanés
             return DB::transaction(fn () => $this->recordInTransaction($user, $method, $now, $today), 3);
         } catch (UniqueConstraintViolationException) {
-            // Deux requêtes simultanées : l'autre vient de créer l'arrivée (contrainte unique user_id + date)
             $attendance = Attendance::where('user_id', $user->id)->whereDate('date', $today)->first();
 
             if ($attendance) {
@@ -71,12 +73,28 @@ class AttendanceService
             ];
         }
 
-        // 2) Départ déjà enregistré aujourd'hui -> doublon (3e scan ou plus)
+        // 2) Départ déjà enregistré aujourd'hui -> doublon
         if ($attendance->check_out_at) {
             return $this->duplicate($attendance);
         }
 
-        // 3) 2e scan de la journée : arrivée déjà enregistrée, départ pas encore défini -> CHECK-OUT
+        // 3) Vérifier le décalage minimal entre l'arrivée et le départ
+        $minMinutes = (int) (config('attendance.checkout_min_minutes') ?? self::DEFAULT_CHECKOUT_MIN_MINUTES);
+        $elapsedMinutes = abs($attendance->check_in_at->diffInMinutes($now));
+
+        if ($elapsedMinutes < $minMinutes) {
+            $remaining = max(1, $minMinutes - $elapsedMinutes);
+
+            return [
+                'type'    => 'duplicate',
+                'status'  => $attendance->status,
+                'time'    => $attendance->check_in_at->format('H:i'),
+                'message' => 'Arrivée déjà enregistrée à '.$attendance->check_in_at->format('H:i')
+                    .". Le départ ne peut pas être enregistré tout de suite (réessayez dans {$remaining} min).",
+            ];
+        }
+
+        // 4) Décalage respecté -> CHECK-OUT
         $attendance->update([
             'check_out_at'     => $now,
             'check_out_method' => $method,
@@ -90,7 +108,7 @@ class AttendanceService
         ];
     }
 
-    /** Scan redondant : arrivée et départ déjà enregistrés pour la journée. */
+    /** Scan redondant : journée déjà complète ou arrivée déjà enregistrée. */
     private function duplicate(Attendance $attendance): array
     {
         $message = $attendance->check_out_at
